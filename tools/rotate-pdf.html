@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rotate PDF Free Online — Turn Pages 90° / 180° | Free PDF & File Converter</title>
+  <meta name="description" content="Rotate PDF pages permanently by 90, 180, or 270 degrees free in your browser. Lossless, instant, and private." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Rotate PDF Free Online</h1>
+      <p>Fix sideways or upside-down PDFs permanently with zero quality loss.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="options-row">
+        <label for="rotate-angle">Rotate clockwise:
+          <select id="rotate-angle">
+            <option value="90">90°</option>
+            <option value="180">180°</option>
+            <option value="270">270°</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Rotate & Download</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    ToolRunner.mount({
+      toolId: "rotate-pdf",
+      multiple: false,
+      minFiles: 1,
+      async process(files, { setProgress }) {
+        const { PDFDocument, degrees } = PDFLib;
+        const angle = parseInt(document.getElementById("rotate-angle").value, 10);
+        const doc = await PDFDocument.load(await files[0].arrayBuffer());
+        setProgress(55);
+        doc.getPages().forEach((page) => {
+          page.setRotation(degrees((page.getRotation().angle + angle) % 360));
+        });
+        const outBytes = await doc.save();
+        const count = doc.getPageCount();
+        const verifyOk = count > 0 && outBytes.byteLength > 0;
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        if (verifyOk) AppCore.downloadBlob(blob, "rotated.pdf");
+
+        return {
+          verifyOk,
+          blob,
+          filename: "rotated.pdf",
+          mimeType: "application/pdf",
+          message: `Done! Rotated ${count} page(s) by ${angle}° (${AppCore.formatBytes(blob.size)}).`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
