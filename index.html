@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free PDF & File Converter — Convert, Merge, Edit & Compress</title>
+  <meta name="description" content="Free, fast, and private PDF and file converter tools. Merge, split, rotate, convert images to PDF, and convert PDF to JPG directly in your browser. No sign-up, no watermarks." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="site-header"></div>
+
+  <main class="container">
+    <section class="hero">
+      <h1 data-i18n="hero_title">Free PDF & File Converter</h1>
+      <p data-i18n="hero_sub">Convert, Merge, Edit & Compress — 100% Free, Fast & Private. No sign-up, no watermarks, no daily limits.</p>
+      <div class="pill-row">
+        <span class="pill" data-i18n="badge_private">100% Private — Files stay on your device</span>
+        <span class="pill" data-i18n="badge_fast">Instant — No server wait</span>
+        <span class="pill" data-i18n="badge_free">Forever Free — Zero limits</span>
+      </div>
+    </section>
+
+    <div id="ad-top" class="ad-slot" aria-label="Advertisement"></div>
+
+    <div class="filter-tabs" id="filter-tabs">
+      <button type="button" class="tab-btn active" data-cat="all" data-i18n="tab_all">All</button>
+      <button type="button" class="tab-btn" data-cat="organize" data-i18n="tab_organize">Organize</button>
+      <button type="button" class="tab-btn" data-cat="convert" data-i18n="tab_convert">Convert</button>
+      <button type="button" class="tab-btn" data-cat="edit" data-i18n="tab_edit">Edit</button>
+    </div>
+
+    <section class="tools-grid" id="tools"></section>
+
+    <div id="ad-bottom" class="ad-slot" aria-label="Advertisement"></div>
+  </main>
+
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/common.js"></script>
+  <script>
+    (async function () {
+      const config = await AppCore.initShell();
+      const grid = document.getElementById("tools");
+      let activeCat = "all";
+
+      function renderGrid() {
+        const lang = AppCore.lang || "en";
+        const t = (k) => (window.I18nPlugin ? window.I18nPlugin.t(k, lang) : k);
+        const visible = (config.tools || []).filter(
+          (tool) => tool.enabled && (activeCat === "all" || tool.category === activeCat)
+        );
+        grid.innerHTML = visible.map((tool) => {
+          const isMaint = tool.status === "maintenance";
+          const tagText = isMaint ? t("tier_maint") : t("tier_instant");
+          const tagCls = isMaint ? "tier-tag maint" : "tier-tag";
+          return `
+            <a href="${tool.url}" class="tool-card${isMaint ? " is-maintenance" : ""}">
+              <span class="${tagCls}">${tagText}</span>
+              <div class="tool-icon">${tool.icon}</div>
+              <h2>${tool.title}</h2>
+              <p>${tool.desc}</p>
+            </a>
+          `;
+        }).join("");
+      }
+
+      document.querySelectorAll(".tab-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          activeCat = btn.dataset.cat;
+          document.querySelectorAll(".tab-btn").forEach((b) =>
+            b.classList.toggle("active", b === btn)
+          );
+          renderGrid();
+        });
+      });
+
+      document.addEventListener("fpf:langchange", renderGrid);
+      renderGrid();
+    })();
+  </script>
+</body>
+</html>
