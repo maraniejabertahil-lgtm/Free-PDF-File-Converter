@@ -1,0 +1,104 @@
+{
+  "brand_name": "Free PDF & File Converter",
+  "brand_short": "Free PDF & File",
+  "brand_accent": "Converter",
+  "tagline": "Convert, Merge, Edit & Compress — 100% Free & Private.",
+  "site_url": "https://your-project.pages.dev",
+  "support_email": "support@example.com",
+  "default_lang": "en",
+  "plugins": {
+    "i18n": true,
+    "connector": true,
+    "ads": false,
+    "analytics": false,
+    "backend_bridge": false
+  },
+  "analytics": {
+    "cf_beacon": ""
+  },
+  "ads": {
+    "top_banner_html": "",
+    "mid_native_html": "",
+    "bottom_banner_html": ""
+  },
+  "backend": {
+    "worker_api_url": "",
+    "turnstile_site_key": ""
+  },
+  "limits": {
+    "mobile_warn_mb": 40,
+    "max_files_merge": 50
+  },
+  "tools": [
+    {
+      "id": "merge-pdf",
+      "category": "organize",
+      "icon": "MRG",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/merge-pdf.html",
+      "title": "Merge PDF",
+      "desc": "Combine multiple PDFs into one file in seconds.",
+      "accepts": ["pdf"],
+      "outputs": "pdf",
+      "connects_to": ["split-pdf", "rotate-pdf", "pdf-to-jpg"]
+    },
+    {
+      "id": "split-pdf",
+      "category": "organize",
+      "icon": "SPL",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/split-pdf.html",
+      "title": "Split / Extract PDF",
+      "desc": "Extract specific pages or ranges into a new PDF.",
+      "accepts": ["pdf"],
+      "outputs": "pdf",
+      "connects_to": ["merge-pdf", "rotate-pdf", "pdf-to-jpg"]
+    },
+    {
+      "id": "img-to-pdf",
+      "category": "convert",
+      "icon": "IMG",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/img-to-pdf.html",
+      "title": "Images to PDF",
+      "desc": "Convert JPG & PNG images into a clean PDF.",
+      "accepts": ["jpg", "png"],
+      "outputs": "pdf",
+      "connects_to": ["merge-pdf", "rotate-pdf", "split-pdf"]
+    },
+    {
+      "id": "rotate-pdf",
+      "category": "edit",
+      "icon": "ROT",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/rotate-pdf.html",
+      "title": "Rotate PDF",
+      "desc": "Rotate all PDF pages by 90°, 180°, or 270°.",
+      "accepts": ["pdf"],
+      "outputs": "pdf",
+      "connects_to": ["merge-pdf", "split-pdf", "pdf-to-jpg"]
+    },
+    {
+      "id": "pdf-to-jpg",
+      "category": "convert",
+      "icon": "JPG",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/pdf-to-jpg.html",
+      "title": "PDF to JPG",
+      "desc": "Turn every PDF page into high-quality JPG images.",
+      "accepts": ["pdf"],
+      "outputs": "jpg",
+      "connects_to": ["img-to-pdf"]
+    }
+  ]
+}
