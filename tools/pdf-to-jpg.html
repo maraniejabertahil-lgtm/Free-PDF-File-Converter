@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PDF to JPG Free Converter — High Quality | Free PDF & File Converter</title>
+  <meta name="description" content="Convert PDF pages to high-quality JPG images free in your browser. Zero upload, instant download, 100% private." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>PDF to JPG Free Converter</h1>
+      <p>Save every page of your PDF as a sharp JPG image directly in your browser.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="options-row">
+        <label for="img-quality">Quality:
+          <select id="img-quality">
+            <option value="1.5">Standard</option>
+            <option value="2.0" selected>High</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Convert to JPG</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    ToolRunner.mount({
+      toolId: "pdf-to-jpg",
+      multiple: false,
+      minFiles: 1,
+      async process(files, { setProgress, setStatus }) {
+        const scale = parseFloat(document.getElementById("img-quality").value) || 2.0;
+        const pdf = await pdfjsLib.getDocument({ data: await files[0].arrayBuffer() }).promise;
+        const total = pdf.numPages;
+        let lastBlob = null;
+
+        for (let i = 1; i <= total; i++) {
+          setStatus(`Converting page ${i} of ${total}…`, "warn");
+          const page = await pdf.getPage(i);
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement("canvas");
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+          const blob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", 0.92));
+          canvas.width = 0; canvas.height = 0; // Free mobile memory
+          if (blob && blob.size > 0) {
+            AppCore.downloadBlob(blob, `page-${i}.jpg`);
+            lastBlob = blob;
+          }
+          setProgress(Math.round((i / total) * 95));
+        }
+
+        const verifyOk = Boolean(lastBlob && lastBlob.size > 0);
+        return {
+          verifyOk,
+          blob: lastBlob,
+          filename: `page-${total}.jpg`,
+          mimeType: "image/jpeg",
+          message: `Done! Converted & downloaded ${total} JPG image(s).`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
