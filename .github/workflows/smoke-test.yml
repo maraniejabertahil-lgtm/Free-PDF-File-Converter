@@ -1,0 +1,49 @@
+name: Smoke Test
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Verify core files, config, tools & connectors
+        run: |
+          node -e '
+            const fs = require("fs");
+            const cfg = JSON.parse(fs.readFileSync("config.json", "utf8"));
+            const required = [
+              "index.html", "style.css", "common.js",
+              "privacy.html", "terms.html", "about.html",
+              "robots.txt", "sitemap.xml",
+              "plugins/connector.js", "plugins/ads.js",
+              "plugins/analytics.js", "plugins/i18n.js",
+              "plugins/backend-bridge.js", "tools/tool-runner.js"
+            ];
+            let failed = 0;
+            for (const f of required) {
+              if (!fs.existsSync(f)) { console.error("MISSING:", f); failed++; }
+            }
+            const ids = new Set((cfg.tools || []).map(t => t.id));
+            for (const t of (cfg.tools || [])) {
+              const p = t.url.replace(/^\//, "");
+              if (!fs.existsSync(p)) { console.error("MISSING TOOL PAGE:", p); failed++; }
+              for (const nextId of (t.connects_to || [])) {
+                if (!ids.has(nextId)) { console.error("BROKEN CONNECTOR:", t.id, "->", nextId); failed++; }
+              }
+            }
+            if (failed) process.exit(1);
+            console.log("OK:", required.length, "core files &", cfg.tools.length, "tools verified.");
+          '
+
+      - name: Check JS syntax on all files
+        run: |
+          for f in common.js plugins/*.js tools/*.js; do
+            node --check "$f"
+            echo "Syntax OK: $f"
+          done
