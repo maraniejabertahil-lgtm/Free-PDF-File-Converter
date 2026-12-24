@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Merge PDF Free Online — Fast, Private, No Limits | Free PDF & File Converter</title>
+  <meta name="description" content="Merge multiple PDF files into one document free in your browser. Reorder files, verify page count, no watermarks, 100% private." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Merge PDF Free Online</h1>
+      <p>Combine two or more PDF files in the exact order you want. Instant, lossless, and private.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" multiple accept=".pdf,application/pdf" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Merge & Download</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+
+    <section class="info-section">
+      <h2>How to Merge PDF Files</h2>
+      <div class="steps-grid">
+        <div class="step-card"><strong>1. Select PDFs</strong>Choose 2 or more PDF files from your device.</div>
+        <div class="step-card"><strong>2. Arrange Order</strong>Use the ↑ and ↓ buttons to sort the pages.</div>
+        <div class="step-card"><strong>3. Download</strong>Click Merge to download one verified PDF.</div>
+      </div>
+      <details class="faq-item"><summary>Are my PDF files uploaded anywhere?</summary><p>No. Merging runs 100% locally inside your browser—your files never leave your device.</p></details>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    ToolRunner.mount({
+      toolId: "merge-pdf",
+      multiple: true,
+      reorder: true,
+      minFiles: 2,
+      async process(files, { setProgress }) {
+        const { PDFDocument } = PDFLib;
+        const merged = await PDFDocument.create();
+        let expectedPages = 0;
+
+        for (let i = 0; i < files.length; i++) {
+          const bytes = await files[i].arrayBuffer();
+          const doc = await PDFDocument.load(bytes);
+          expectedPages += doc.getPageCount();
+          const pages = await merged.copyPages(doc, doc.getPageIndices());
+          pages.forEach((p) => merged.addPage(p));
+          setProgress(15 + Math.round(((i + 1) / files.length) * 75));
+        }
+
+        const outBytes = await merged.save();
+        const actualPages = merged.getPageCount();
+        const verifyOk = actualPages === expectedPages && outBytes.byteLength > 0;
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        if (verifyOk) AppCore.downloadBlob(blob, "merged.pdf");
+
+        return {
+          verifyOk,
+          verifyMsg: `Page mismatch: expected ${expectedPages}, got ${actualPages}.`,
+          blob,
+          filename: "merged.pdf",
+          mimeType: "application/pdf",
+          message: `Done! Verified ${actualPages} pages (${AppCore.formatBytes(blob.size)}) — downloaded merged.pdf.`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
