@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Split PDF Free Online — Extract Pages Fast | Free PDF & File Converter</title>
+  <meta name="description" content="Extract specific pages or page ranges from a PDF free in your browser. Instant, accurate, and 100% private." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Split / Extract PDF Free</h1>
+      <p>Pick the exact pages or ranges you need (for example: <strong>1-3, 5</strong>) and save a clean new PDF.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="options-row">
+        <label for="page-range">Pages to extract:
+          <input type="text" id="page-range" placeholder="e.g. 1-2, 4" style="width:170px;" />
+        </label>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Extract & Download</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+
+    <section class="info-section">
+      <h2>How to Split or Extract Pages</h2>
+      <div class="steps-grid">
+        <div class="step-card"><strong>1. Upload PDF</strong>Select one PDF file from your device.</div>
+        <div class="step-card"><strong>2. Enter Pages</strong>Type pages like <code>1-3, 5</code> (blank keeps all).</div>
+        <div class="step-card"><strong>3. Download</strong>Get your verified extracted PDF immediately.</div>
+      </div>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    function parseRanges(raw, maxPages) {
+      const set = new Set();
+      const parts = raw.split(",").map((s) => s.trim()).filter(Boolean);
+      if (!parts.length) return Array.from({ length: maxPages }, (_, i) => i);
+      for (const part of parts) {
+        if (part.includes("-")) {
+          const [a, b] = part.split("-").map((x) => parseInt(x.trim(), 10));
+          if (!isNaN(a) && !isNaN(b) && a <= b) {
+            for (let i = Math.max(1, a); i <= Math.min(maxPages, b); i++) set.add(i - 1);
+          }
+        } else {
+          const n = parseInt(part, 10);
+          if (!isNaN(n) && n >= 1 && n <= maxPages) set.add(n - 1);
+        }
+      }
+      return Array.from(set).sort((a, b) => a - b);
+    }
+
+    ToolRunner.mount({
+      toolId: "split-pdf",
+      multiple: false,
+      minFiles: 1,
+      async process(files, { setProgress }) {
+        const { PDFDocument } = PDFLib;
+        const src = await PDFDocument.load(await files[0].arrayBuffer());
+        const total = src.getPageCount();
+        const indices = parseRanges(document.getElementById("page-range").value, total);
+        if (!indices.length) throw new Error(`No valid pages found. File has ${total} page(s).`);
+
+        setProgress(50);
+        const outDoc = await PDFDocument.create();
+        const copied = await outDoc.copyPages(src, indices);
+        copied.forEach((p) => outDoc.addPage(p));
+        const outBytes = await outDoc.save();
+        const verifyOk = outDoc.getPageCount() === indices.length && outBytes.byteLength > 0;
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        if (verifyOk) AppCore.downloadBlob(blob, "extracted.pdf");
+
+        return {
+          verifyOk,
+          blob,
+          filename: "extracted.pdf",
+          mimeType: "application/pdf",
+          message: `Done! Extracted ${indices.length} of ${total} page(s) (${AppCore.formatBytes(blob.size)}).`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
