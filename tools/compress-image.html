@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compress & Convert Image Free — JPG, PNG & WebP | Free PDF & File Converter</title>
+  <meta name="description" content="Compress and convert JPG, PNG, and WebP images free in your browser. See exact size saved, instant download, 100% private." />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Compress & Convert Image Free</h1>
+      <p>Shrink photo file size or switch between <strong>JPG, PNG, and WebP</strong>—instant and private.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="options-row">
+        <label for="img-format">Format:
+          <select id="img-format">
+            <option value="image/jpeg" selected>JPG</option>
+            <option value="image/webp">WebP (smallest)</option>
+            <option value="image/png">PNG</option>
+          </select>
+        </label>
+        <label for="img-q">Quality:
+          <select id="img-q">
+            <option value="0.85">High (85%)</option>
+            <option value="0.68" selected>Balanced (68%)</option>
+            <option value="0.48">Smallest (48%)</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Compress & Download</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    ToolRunner.mount({
+      toolId: "compress-image",
+      multiple: false,
+      minFiles: 1,
+      async process(files, { setProgress }) {
+        const file = files[0];
+        const mime = document.getElementById("img-format").value;
+        const quality = parseFloat(document.getElementById("img-q").value) || 0.68;
+        const ext = mime === "image/png" ? "png" : mime === "image/webp" ? "webp" : "jpg";
+
+        setProgress(30);
+        const bitmap = await createImageBitmap(file);
+        const canvas = document.createElement("canvas");
+        canvas.width = bitmap.width;
+        canvas.height = bitmap.height;
+        const ctx = canvas.getContext("2d");
+        if (mime === "image/jpeg") {
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+        }
+        ctx.drawImage(bitmap, 0, 0);
+        bitmap.close();
+
+        const blob = await new Promise((res) => canvas.toBlob(res, mime, quality));
+        canvas.width = 0; canvas.height = 0;
+        const verifyOk = Boolean(blob && blob.size > 0);
+        const outName = `optimized.${ext}`;
+        if (verifyOk) AppCore.downloadBlob(blob, outName);
+
+        const diffPct = Math.round(((file.size - blob.size) / file.size) * 100);
+        const note = diffPct >= 0 ? `saved ${diffPct}%` : `converted to ${ext.toUpperCase()}`;
+        return {
+          verifyOk,
+          blob,
+          filename: outName,
+          mimeType: mime,
+          message: `Done! ${AppCore.formatBytes(file.size)} → ${AppCore.formatBytes(blob.size)} (${note}).`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
