@@ -86,6 +86,34 @@
       "outputs": "pdf",
       "connects_to": ["merge-pdf", "split-pdf", "pdf-to-jpg"]
     },
+        {
+      "id": "compress-pdf",
+      "category": "optimize",
+      "icon": "CMP",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/compress-pdf.html",
+      "title": "Compress PDF",
+      "desc": "Shrink PDF file size while keeping pages readable.",
+      "accepts": ["pdf"],
+      "outputs": "pdf",
+      "connects_to": ["merge-pdf", "split-pdf", "watermark-pdf"]
+    },
+    {
+      "id": "watermark-pdf",
+      "category": "edit",
+      "icon": "WMK",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/watermark-pdf.html",
+      "title": "Watermark PDF",
+      "desc": "Stamp custom diagonal text across every PDF page.",
+      "accepts": ["pdf"],
+      "outputs": "pdf",
+      "connects_to": ["compress-pdf", "rotate-pdf", "pdf-to-jpg"]
+    },
     {
       "id": "pdf-to-jpg",
       "category": "convert",
