@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compress PDF Free Online — Reduce PDF File Size | Free PDF & File Converter</title>
+  <meta name="description" content="Compress PDF files free in your browser to reduce file size while keeping text readable. Choose quality preset, zero upload, 100% private." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Compress PDF Free Online</h1>
+      <p>Shrink large PDF files right in your browser with clear before/after size results.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="options-row">
+        <label for="compress-level">Compression:
+          <select id="compress-level">
+            <option value="high">High Quality (smaller drop)</option>
+            <option value="balanced" selected>Balanced (recommended)</option>
+            <option value="max">Smallest File (lower sharpness)</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Compress & Download</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+
+    <section class="info-section">
+      <h2>How Browser PDF Compression Works</h2>
+      <div class="steps-grid">
+        <div class="step-card"><strong>1. Upload PDF</strong>Select one PDF from your device.</div>
+        <div class="step-card"><strong>2. Pick Preset</strong>Balanced keeps pages crisp while cutting size.</div>
+        <div class="step-card"><strong>3. Verify Size</strong>See exact MB/KB saved before and after.</div>
+      </div>
+      <details class="faq-item"><summary>Note on text-heavy PDFs</summary><p>If a PDF is already mostly plain text and tiny, browser re-rendering may not shrink it further. We compare the new size against your original and download whichever is smaller.</p></details>
+    </section>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const PRESETS = {
+      high: { scale: 1.5, quality: 0.78 },
+      balanced: { scale: 1.25, quality: 0.62 },
+      max: { scale: 1.0, quality: 0.45 }
+    };
+
+    ToolRunner.mount({
+      toolId: "compress-pdf",
+      multiple: false,
+      minFiles: 1,
+      async process(files, { setProgress, setStatus }) {
+        const { PDFDocument } = PDFLib;
+        const originalFile = files[0];
+        const origBytes = await originalFile.arrayBuffer();
+        const preset = PRESETS[document.getElementById("compress-level").value] || PRESETS.balanced;
+
+        const pdf = await pdfjsLib.getDocument({ data: origBytes.slice(0) }).promise;
+        const outDoc = await PDFDocument.create();
+        const total = pdf.numPages;
+
+        for (let i = 1; i <= total; i++) {
+          setStatus(`Compressing page ${i} of ${total}…`, "warn");
+          const page = await pdf.getPage(i);
+          const origVp = page.getViewport({ scale: 1.0 });
+          const renderVp = page.getViewport({ scale: preset.scale });
+
+          const canvas = document.createElement("canvas");
+          canvas.width = renderVp.width;
+          canvas.height = renderVp.height;
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport: renderVp }).promise;
+
+          const jpgBlob = await new Promise((res) => canvas.toBlob(res, "image/jpeg", preset.quality));
+          canvas.width = 0; canvas.height = 0;
+          const jpgBytes = await jpgBlob.arrayBuffer();
+          const img = await outDoc.embedJpg(jpgBytes);
+
+          const newPage = outDoc.addPage([origVp.width, origVp.height]);
+          newPage.drawImage(img, { x: 0, y: 0, width: origVp.width, height: origVp.height });
+          setProgress(10 + Math.round((i / total) * 80));
+        }
+
+        const outBytes = await outDoc.save({ useObjectStreams: true });
+        const verifyOk = outDoc.getPageCount() === total && outBytes.byteLength > 0;
+
+        const origSize = origBytes.byteLength;
+        const newSize = outBytes.byteLength;
+
+        if (newSize >= origSize) {
+          const origBlob = new Blob([origBytes], { type: "application/pdf" });
+          AppCore.downloadBlob(origBlob, originalFile.name);
+          return {
+            verifyOk,
+            blob: origBlob,
+            filename: originalFile.name,
+            mimeType: "application/pdf",
+            message: `Already optimized! Kept original (${AppCore.formatBytes(origSize)}) so quality and size stay best.`
+          };
+        }
+
+        const savedPct = Math.round(((origSize - newSize) / origSize) * 100);
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        if (verifyOk) AppCore.downloadBlob(blob, "compressed.pdf");
+
+        return {
+          verifyOk,
+          blob,
+          filename: "compressed.pdf",
+          mimeType: "application/pdf",
+          message: `Done! ${AppCore.formatBytes(origSize)} → ${AppCore.formatBytes(newSize)} (saved ${savedPct}%).`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
