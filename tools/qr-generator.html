@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Free QR Code Generator — Never Expires | Free PDF & File Converter</title>
+  <meta name="description" content="Create free QR codes for links, text, WhatsApp, or Wi-Fi that never expire. Download high-res PNG instantly with no sign-up." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.3/build/qrcode.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Free QR Code Generator</h1>
+      <p>Paste any URL or text to create a crisp QR code that <strong>never expires</strong>.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="options-row" style="flex-direction:column;">
+        <input type="text" id="qr-text" placeholder="https://example.com or any text" style="width:100%; max-width:460px; padding:12px;" />
+        <button type="button" class="btn" id="qr-btn">Generate QR Code</button>
+      </div>
+      <div id="qr-out" style="margin:22px auto 0; display:none;">
+        <canvas id="qr-canvas" style="border:1px solid #e2e5ef; border-radius:10px; padding:10px; background:#fff;"></canvas>
+        <div style="margin-top:14px;">
+          <button type="button" class="btn" id="qr-dl">Download PNG</button>
+        </div>
+      </div>
+      <div class="status-box" id="status-box"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/common.js"></script>
+  <script>
+    (async function () {
+      const config = await AppCore.initShell();
+      const state = AppCore.checkToolState(config, "qr-generator");
+      if (!state.ok) {
+        document.getElementById("workspace").innerHTML =
+          `<div class="maint-banner">This tool is temporarily under maintenance.</div><a href="/index.html" class="btn btn-secondary">← Back to All Tools</a>`;
+        return;
+      }
+
+      const input = document.getElementById("qr-text");
+      const out = document.getElementById("qr-out");
+      const canvas = document.getElementById("qr-canvas");
+      const status = document.getElementById("status-box");
+
+      document.getElementById("qr-btn").addEventListener("click", async () => {
+        const text = input.value.trim();
+        if (!text) return AppCore.setStatus(status, "Please enter a URL or text first.", "err");
+        try {
+          await QRCode.toCanvas(canvas, text, { width: 280, margin: 2 });
+          out.style.display = "block";
+          AppCore.setStatus(status, "QR code ready! Click Download PNG.", "ok");
+        } catch (err) {
+          AppCore.setStatus(status, "Error: " + err.message, "err");
+        }
+      });
+
+      document.getElementById("qr-dl").addEventListener("click", () => {
+        canvas.toBlob((blob) => {
+          if (blob) AppCore.downloadBlob(blob, "qrcode.png");
+        }, "image/png");
+      });
+    })();
+  </script>
+</body>
+</html>
