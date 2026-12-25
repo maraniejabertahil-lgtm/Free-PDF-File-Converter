@@ -127,6 +127,48 @@
       "accepts": ["pdf"],
       "outputs": "jpg",
       "connects_to": ["img-to-pdf"]
+    },
+        {
+      "id": "page-numbers",
+      "category": "edit",
+      "icon": "123",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/page-numbers.html",
+      "title": "Add Page Numbers",
+      "desc": "Insert clean page numbers on every PDF page.",
+      "accepts": ["pdf"],
+      "outputs": "pdf",
+      "connects_to": ["compress-pdf", "watermark-pdf", "rotate-pdf"]
+    },
+    {
+      "id": "compress-image",
+      "category": "convert",
+      "icon": "OPT",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/compress-image.html",
+      "title": "Compress & Convert Image",
+      "desc": "Shrink JPG, PNG & WebP images or switch formats.",
+      "accepts": ["jpg", "png", "webp"],
+      "outputs": "image",
+      "connects_to": ["img-to-pdf"]
+    },
+    {
+      "id": "qr-generator",
+      "category": "convert",
+      "icon": "QR",
+      "tier": "instant",
+      "enabled": true,
+      "status": "active",
+      "url": "/tools/qr-generator.html",
+      "title": "QR Code Generator",
+      "desc": "Create free QR codes that never expire (PNG).",
+      "accepts": ["text"],
+      "outputs": "png",
+      "connects_to": []
     }
   ]
 }
