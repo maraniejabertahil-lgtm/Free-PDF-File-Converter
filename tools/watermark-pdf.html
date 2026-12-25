@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Add Watermark to PDF Free Online | Free PDF & File Converter</title>
+  <meta name="description" content="Stamp custom text watermarks across every page of your PDF free in your browser. Adjustable opacity, size, and angle. 100% private." />
+  <link rel="stylesheet" href="/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+</head>
+<body>
+  <div id="site-header"></div>
+  <main class="container">
+    <section class="hero">
+      <h1>Add Watermark to PDF Free</h1>
+      <p>Stamp custom diagonal text across every page of your document—instant and private.</p>
+    </section>
+
+    <div id="ad-top" class="ad-slot"></div>
+
+    <section class="workspace-card" id="workspace">
+      <div class="dropzone" id="dropzone">
+        <input type="file" id="file-input" accept=".pdf,application/pdf" />
+        <button type="button" class="btn" id="pick-btn" data-i18n="select_files">Select Files</button>
+        <p style="margin-top:10px; font-size:0.88rem; color:#5d6375;" data-i18n="drop_hint">or drag and drop files here</p>
+      </div>
+      <ul class="file-list" id="file-list"></ul>
+      <div class="options-row">
+        <label for="wm-text">Text:
+          <input type="text" id="wm-text" value="CONFIDENTIAL" style="width:180px;" />
+        </label>
+        <label for="wm-opacity">Opacity:
+          <select id="wm-opacity">
+            <option value="0.15">Light (15%)</option>
+            <option value="0.3" selected>Medium (30%)</option>
+            <option value="0.55">Strong (55%)</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:20px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+        <button type="button" class="btn" id="run-btn" disabled>Add Watermark & Download</button>
+        <button type="button" class="btn btn-secondary" id="clear-btn" style="display:none;" data-i18n="clear">Clear</button>
+      </div>
+      <div class="progress-wrap" id="progress-wrap"><div class="progress-bar" id="progress-bar"></div></div>
+      <div class="status-box" id="status-box"></div>
+      <div class="next-tools" id="next-tools" style="display:none;"></div>
+    </section>
+
+    <div id="ad-mid" class="ad-slot"></div>
+  </main>
+  <div id="site-footer"></div>
+
+  <script src="/plugins/i18n.js"></script>
+  <script src="/plugins/analytics.js"></script>
+  <script src="/plugins/ads.js"></script>
+  <script src="/plugins/connector.js"></script>
+  <script src="/common.js"></script>
+  <script src="/tools/tool-runner.js"></script>
+  <script>
+    ToolRunner.mount({
+      toolId: "watermark-pdf",
+      multiple: false,
+      minFiles: 1,
+      async process(files, { setProgress }) {
+        const { PDFDocument, rgb, degrees, StandardFonts } = PDFLib;
+        const text = (document.getElementById("wm-text").value || "").trim() || "CONFIDENTIAL";
+        const opacity = parseFloat(document.getElementById("wm-opacity").value) || 0.3;
+
+        const doc = await PDFDocument.load(await files[0].arrayBuffer());
+        const font = await doc.embedFont(StandardFonts.HelveticaBold);
+        const pages = doc.getPages();
+
+        pages.forEach((page, idx) => {
+          const { width, height } = page.getSize();
+          const fontSize = Math.max(24, Math.min(width, height) * 0.085);
+          const textWidth = font.widthOfTextAtSize(text, fontSize);
+          page.drawText(text, {
+            x: (width - textWidth * 0.7) / 2,
+            y: height / 2 - fontSize / 2,
+            size: fontSize,
+            font,
+            color: rgb(0.75, 0.12, 0.12),
+            opacity,
+            rotate: degrees(40)
+          });
+          setProgress(15 + Math.round(((idx + 1) / pages.length) * 75));
+        });
+
+        const outBytes = await doc.save();
+        const verifyOk = doc.getPageCount() === pages.length && outBytes.byteLength > 0;
+        const blob = new Blob([outBytes], { type: "application/pdf" });
+        if (verifyOk) AppCore.downloadBlob(blob, "watermarked.pdf");
+
+        return {
+          verifyOk,
+          blob,
+          filename: "watermarked.pdf",
+          mimeType: "application/pdf",
+          message: `Done! Watermarked ${pages.length} page(s) (${AppCore.formatBytes(blob.size)}).`
+        };
+      }
+    });
+  </script>
+</body>
+</html>
